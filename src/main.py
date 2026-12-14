@@ -24,7 +24,7 @@ def copy_files(source, destination):
     if os.path.exists(destination):
         shutil.rmtree(destination)
 
-    os.mkdir(destination)
+    os.makedirs(destination)
 
     for filename in os.listdir(source):
         source_path = os.path.join(source, filename)
@@ -32,7 +32,7 @@ def copy_files(source, destination):
 
         if os.path.isfile(source_path):
             print(f"Copying {source_path} to {destination_path}")
-            shutil.copy(source_path, destination_path)
+            shutil.copy2(source_path, destination_path)
 
         else:
             copy_files(source_path, destination_path)
