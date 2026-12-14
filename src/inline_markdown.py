@@ -1,45 +1,83 @@
 
 from textnode import TextNode, TextType
+from markdown_links import extract_markdown_images, extract_markdown_links
 
 
-def split_nodes_delimiter(
-    old_nodes: list[TextNode],
-    delimiter: str,
-    text_type: TextType
-) -> list[TextNode]:
-
+def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
     new_nodes = []
 
     for old_node in old_nodes:
-
-        # Only split normal text nodes
         if old_node.text_type != TextType.TEXT:
             new_nodes.append(old_node)
             continue
 
-        # Split the text using the delimiter
-        sections = old_node.text.split(delimiter)
+        images = extract_markdown_images(old_node.text)
 
-        # An even number of sections means a delimiter is unmatched
-        if len(sections) % 2 == 0:
-            raise ValueError("Invalid Markdown: unmatched delimiter")
+        if not images:
+            new_nodes.append(old_node)
+            continue
 
-        for i, section in enumerate(sections):
+        remaining_text = old_node.text
 
-            # Skip empty sections
-            if section == "":
-                continue
+        for image_alt, image_url in images:
+            sections = remaining_text.split(
+                f"![{image_alt}]({image_url})", 1
+            )
 
-            # Even indexes are normal text
-            if i % 2 == 0:
+            if sections[0]:
                 new_nodes.append(
-                    TextNode(section, TextType.TEXT)
+                    TextNode(sections[0], TextType.TEXT)
                 )
 
-            # Odd indexes are formatted text
-            else:
+            new_nodes.append(
+                TextNode(image_alt, TextType.IMAGE, image_url)
+            )
+
+            remaining_text = sections[1]
+
+        if remaining_text:
+            new_nodes.append(
+                TextNode(remaining_text, TextType.TEXT)
+            )
+
+    return new_nodes
+
+
+def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
+    new_nodes = []
+
+    for old_node in old_nodes:
+        if old_node.text_type != TextType.TEXT:
+            new_nodes.append(old_node)
+            continue
+
+        links = extract_markdown_links(old_node.text)
+
+        if not links:
+            new_nodes.append(old_node)
+            continue
+
+        remaining_text = old_node.text
+
+        for anchor_text, link_url in links:
+            sections = remaining_text.split(
+                f"[{anchor_text}]({link_url})", 1
+            )
+
+            if sections[0]:
                 new_nodes.append(
-                    TextNode(section, text_type)
+                    TextNode(sections[0], TextType.TEXT)
                 )
+
+            new_nodes.append(
+                TextNode(anchor_text, TextType.LINK, link_url)
+            )
+
+            remaining_text = sections[1]
+
+        if remaining_text:
+            new_nodes.append(
+                TextNode(remaining_text, TextType.TEXT)
+            )
 
     return new_nodes
