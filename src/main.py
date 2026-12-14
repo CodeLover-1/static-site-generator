@@ -1,30 +1,28 @@
 import os
 import shutil
+import sys
 from textnode import TextNode, TextType
 from generate_page import generate_page
 
 
 def main():
-    copy_files("static", "public")
+    basepath = sys.argv[1] if len(sys.argv) > 1 else "/"
+
+    copy_files("static", "docs")
+
     generate_pages_recursive(
         "content",
         "template.html",
-        "public"
+        "docs",
+        basepath
     )
-    node = TextNode(
-        "This is some anchor text",
-        TextType.LINK,
-        "https://www.boot.dev"
-    )
-
-    print(node)
 
 
 def copy_files(source, destination):
     if os.path.exists(destination):
         shutil.rmtree(destination)
 
-    os.mkdir(destination)
+    os.makedirs(destination)
 
     for filename in os.listdir(source):
         source_path = os.path.join(source, filename)
@@ -40,7 +38,8 @@ def copy_files(source, destination):
 def generate_pages_recursive(
     dir_path_content,
     template_path,
-    dest_dir_path
+    dest_dir_path,
+    basepath
 ):
     for filename in os.listdir(dir_path_content):
         from_path = os.path.join(dir_path_content, filename)
@@ -56,7 +55,8 @@ def generate_pages_recursive(
                 generate_page(
                     from_path,
                     template_path,
-                    dest_path
+                    dest_path,
+                    basepath
                 )
         else:
             dest_path = os.path.join(dest_dir_path, filename)
@@ -64,7 +64,8 @@ def generate_pages_recursive(
             generate_pages_recursive(
                 from_path,
                 template_path,
-                dest_path
+                dest_path,
+                basepath
             )
 
 
